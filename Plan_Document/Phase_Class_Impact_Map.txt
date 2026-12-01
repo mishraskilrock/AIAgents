@@ -1,0 +1,509 @@
+AI QA AGENT - CLASS / PHASE IMPACT MAP
+======================================
+
+Purpose
+-------
+This document maps implemented framework classes to the project's eight
+planned development phases and identifies likely class-level impact for future
+phases.
+
+Status and naming
+-----------------
+Phase 1 through Phase 4 entries describe classes currently present in
+src/ai_qa_agent/.
+Phase 5 through Phase 8 entries are planning suggestions. The project roadmap
+describes capabilities, not Python class names; all future class names below
+are proposals, not existing code or fixed API commitments.
+
+The mapping is based on Plan_Document/Plan.docx and the current source tree.
+Plan_Document/Plan_Phasewise.docx and Folder_Structure.docx are empty files in
+the current workspace.
+
+
+PHASE 1 - PROJECT FOUNDATION AND CONFIGURATION
+Status: IMPLEMENTED
+-----------------------------------------------
+
+Existing classes:
+
+1. ConfigurationError
+   File: src/ai_qa_agent/config.py
+   Role: Identifies missing or invalid application configuration.
+
+2. EmailConfig
+   File: src/ai_qa_agent/config.py
+   Role: Holds non-secret email settings and environment-sourced credentials.
+
+3. Settings
+   File: src/ai_qa_agent/config.py
+   Role: Central validated settings for application, browser, execution,
+         LLM provider/model/endpoint, approval policy, reports, and email.
+
+4. JsonFormatter
+   File: src/ai_qa_agent/logging_config.py
+   Role: Formats application log records as structured JSON.
+
+Related functions (not classes):
+load_config, configure_logging, start_app, and main.
+
+
+PHASE 2 - BASIC TEST EXECUTION ENGINE
+Status: IMPLEMENTED
+-------------------------------------
+
+Shared execution:
+
+1. BaseEngine
+   File: src/ai_qa_agent/engines/base_engine.py
+   Role: Common contract for deterministic test engines.
+
+2. TestExecutionError
+   File: src/ai_qa_agent/engines/base_engine.py
+   Role: Clear execution and validation errors.
+
+3. TestCase
+   File: src/ai_qa_agent/test_requests.py
+   Role: Typed UI/API request; extended in Phase 3 with generated-case
+         metadata and approval status.
+
+4. TestRequestError
+   File: src/ai_qa_agent/test_requests.py
+   Role: Test request parsing and validation errors.
+
+5. TestResult
+   File: src/ai_qa_agent/execution_service.py
+   Role: Per-test status, duration, error, and optional screenshot.
+
+6. ExecutionService
+   File: src/ai_qa_agent/execution_service.py
+   Role: Dispatches cases, collects results, writes JSON results and
+         structured execution logs.
+
+Playwright:
+
+7. BrowserManager
+   File: src/ai_qa_agent/engines/playwright/browser_manager.py
+   Role: Starts and closes Chromium and its page.
+
+8. ActionExecutor
+   File: src/ai_qa_agent/engines/playwright/action_executor.py
+   Role: Performs configured browser actions.
+
+9. LocatorManager
+   File: src/ai_qa_agent/engines/playwright/locator_manager.py
+   Role: Resolves supported locator expressions.
+
+10. AssertionEngine
+    File: src/ai_qa_agent/engines/playwright/assertion_engine.py
+    Role: Checks UI expectations.
+
+11. PlaywrightExecutor
+    File: src/ai_qa_agent/engines/playwright/playwright_executor.py
+    Role: Executes UI test cases and captures failure screenshots.
+
+API:
+
+12. ApiClient
+    File: src/ai_qa_agent/engines/api/api_client.py
+    Role: Owns the HTTPX client, timeout, headers, and authentication.
+
+13. ApiExecutor
+    File: src/ai_qa_agent/engines/api/api_executor.py
+    Role: Executes API steps and validates responses.
+
+Test-only helper:
+
+14. FixtureHandler
+    File: tests/conftest.py
+    Role: Serves local deterministic HTML and API responses for integration
+          tests; it is not part of the production package.
+
+
+PHASE 3 - AI TEST CASE GENERATION
+Status: IMPLEMENTED
+--------------------------------
+
+LLM integration and validation:
+
+1. JsonLanguageModel
+   File: src/ai_qa_agent/llm/model_factory.py
+   Role: Provider-neutral interface consumed by agents.
+
+2. ModelFactory
+   File: src/ai_qa_agent/llm/model_factory.py
+   Role: Creates a client from configured provider/model/endpoint settings.
+
+3. OllamaModel
+   File: src/ai_qa_agent/llm/model_factory.py
+   Role: Calls the configured Ollama endpoint in JSON response mode.
+
+4. ModelConfigurationError / ModelInvocationError
+   File: src/ai_qa_agent/llm/model_factory.py
+   Role: Report unsupported/missing configuration and endpoint failures.
+
+5. PromptManager
+   File: src/ai_qa_agent/llm/prompt_manager.py
+   Role: Builds requirement, test-planning, and correction prompts.
+
+6. OutputValidator / OutputValidationError
+   File: src/ai_qa_agent/llm/output_validator.py
+   Role: Parses structured JSON, validates Pydantic models, allows one
+         correction attempt, and reports output that remains invalid.
+
+7. RequirementAnalysis, GeneratedTestCase, GeneratedTestCaseBundle
+   File: src/ai_qa_agent/llm/output_validator.py
+   Role: Validate requirement summaries, case fields, unique IDs, reference
+         consistency, supported executable steps, and required categories.
+
+Agents and services:
+
+8. RequirementAgent
+   File: src/ai_qa_agent/agents/requirement_agent.py
+   Role: Produces a validated requirement analysis.
+
+9. TestPlanningAgent
+   File: src/ai_qa_agent/agents/test_planning_agent.py
+   Role: Generates all five required scenario types and maps them to the
+         existing Phase 2 TestCase format.
+
+10. RequirementService
+    File: src/ai_qa_agent/services/requirement_service.py
+    Role: Accepts requirement text and ensures it has a requirement reference.
+
+11. TestCaseService / TestCaseServiceError
+    File: src/ai_qa_agent/services/test_case_service.py
+    Role: Generates, saves, loads, approves/rejects, and submits cases to the
+          existing execution service.
+
+Approval and execution:
+
+12. ApprovalStatus
+    File: src/ai_qa_agent/test_requests.py
+    Role: Tracks pending, approved, and rejected states.
+
+13. TestCase (extended from Phase 2)
+    File: src/ai_qa_agent/test_requests.py
+    Role: Carries test-case ID, title, requirement reference, scenario type,
+          preconditions, priority, automation feasibility, and approval status
+          alongside existing executable steps and expected results.
+
+14. Settings (extended from Phase 1)
+    File: src/ai_qa_agent/config.py
+    Role: Provides LLM endpoint/timeout settings and the require-approval
+          configuration.
+
+15. ExecutionService (extended from Phase 2)
+    File: src/ai_qa_agent/execution_service.py
+    Role: Skips pending/rejected cases when approval is required and skips
+          cases marked manual; approved automatable cases use the existing
+          deterministic UI/API engines.
+
+No additional production classes are planned within Phase 3 beyond the
+classes listed above. The existing TestCase model is reused rather than
+introducing a duplicate execution-case type.
+
+
+PHASE 4 - AGENTIC WORKFLOW WITH LANGGRAPH
+Status: IMPLEMENTED
+-----------------------------------------
+
+Workflow state and orchestration:
+
+1. QAAgentState (TypedDict)
+   File: src/ai_qa_agent/orchestrator/state.py
+   Role: JSON-compatible shared state for requirements, cases, approvals,
+         execution results, reports, and stage errors.
+
+2. QAWorkflow
+   File: src/ai_qa_agent/orchestrator/graph.py
+   Role: Builds and invokes the LangGraph, resumes a workflow by thread ID,
+         and exposes its persisted state.
+
+3. WorkflowCheckpointStore
+   File: src/ai_qa_agent/orchestrator/checkpoints.py
+   Role: Owns the SQLite LangGraph checkpointer for durable workflow resume.
+
+4. WorkflowDependencies / build_nodes
+   File: src/ai_qa_agent/orchestrator/nodes.py
+   Role: Injects testable service boundaries and builds small nodes for
+         configuration, input, analysis, generation, validation, approval,
+         execution, failure analysis, reporting, email, and history.
+
+5. Conditional routing functions
+   File: src/ai_qa_agent/orchestrator/routing.py
+   Role: Direct failures, requirements, existing test requests, approval
+         decisions, and execution through the appropriate graph paths.
+
+Reused existing classes:
+RequirementAgent, TestPlanningAgent, RequirementService, TestCaseService,
+TestCase, ApprovalStatus, ExecutionService, TestResult, Settings, and
+EmailConfig. The workflow stores only serializable state and does not embed
+browser execution or LLM reasoning in the deterministic test engines.
+
+Workflow outputs:
+JSON workflow reports and JSON Lines execution history use the configured
+report directory. SQLite checkpoints default to reports/workflow-checkpoints.sqlite
+and can be placed elsewhere by the caller. SMTP notifications are optional.
+Workflow failure classification is deterministic. The Phase 5 recovery agent
+calls the configured model only for eligible, authorized UI locator failures
+when self-healing is enabled.
+
+
+PHASE 5 - FAILURE ANALYSIS AND CONTROLLED SELF-HEALING
+Status: IMPLEMENTED
+------------------------------------------------------
+
+Failure analysis:
+
+1. FailureAnalysisAgent / FailureCategory
+   File: src/ai_qa_agent/agents/failure_analysis_agent.py
+   Role: Classifies locator, assertion, application, environment, timeout,
+         test-data, network, and flaky failures deterministically without
+         unnecessary LLM calls.
+
+2. RecoveryAgent / RecoveryAgentError
+   File: src/ai_qa_agent/agents/recovery_agent.py
+   Role: Requests constrained JSON locator suggestions only from the configured
+         model. Generated code/actions are rejected and never executed.
+
+Locator inspection and policy:
+
+3. LocatorAnalyzer / LocatorCandidate
+   File: src/ai_qa_agent/self_healing/locator_analyzer.py
+   Role: Captures bounded DOM metadata without input values and requires
+         candidate uniqueness, visibility, action compatibility, and confidence.
+
+4. LocatorRecovery / RecoveryOutcome
+   File: src/ai_qa_agent/self_healing/locator_recovery.py
+   Role: Captures original evidence, coordinates bounded suggestion validation,
+         gates state-changing actions on explicit test-step authorization, and
+         retries only the failed action once.
+
+5. locator_confidence
+   File: src/ai_qa_agent/self_healing/confidence.py
+   Role: Scores validated candidates using uniqueness, visibility,
+         action-compatibility, and semantic locator evidence.
+
+6. HealingHistory
+   File: src/ai_qa_agent/self_healing/healing_history.py
+   Role: Appends redacted healing decisions to JSON Lines history.
+
+Existing classes affected:
+Settings and configuration loading add disabled-by-default healing controls.
+PlaywrightExecutor invokes recovery only after a locator-classified action
+failure and preserves original exception/evidence metadata. ExecutionService
+adds distinguishable original/healed status and attempts to result records.
+AssertionEngine and test expectations remain unchanged. The Phase 4 workflow
+uses the same settings snapshot and execution result metadata.
+
+Safety boundaries:
+Potentially state-changing actions require `healing_authorized: true` on the
+test step. Candidate locators must resolve uniquely, be visible, be compatible
+with the failed action, and meet the configured threshold. At most one action
+retry occurs per step. A test passes only if its unchanged assertions pass.
+Original screenshots and DOM metadata are retained for audit.
+
+
+PHASE 6 - REPORTING AND EMAIL NOTIFICATIONS
+Status: IMPLEMENTED
+------------------------------------
+
+Reporting:
+
+1. ReportService
+   File: src/ai_qa_agent/services/report_service.py
+   Role: Builds sanitized report data, generates all report formats, and
+         prepares configured attachments without mixing report logic into
+         execution engines.
+
+2. HtmlReportGenerator
+   File: src/ai_qa_agent/reporting/html_report.py
+   Role: Renders execution summaries, test steps, failures, screenshots, logs,
+         healing outcomes, and failure analysis from an autoescaped template.
+
+3. JUnitReportGenerator
+   File: src/ai_qa_agent/reporting/junit_report.py
+   Role: Produces JUnit XML suites and per-test failure/skipped results.
+
+4. JsonReportGenerator
+   File: src/ai_qa_agent/reporting/json_report.py
+   Role: Writes the structured execution report.
+
+Email:
+
+5. EmailSender
+   File: src/ai_qa_agent/notifications/email_sender.py
+   Role: Applies notification conditions, renders email content, attaches
+         configured artifacts, and sends via authenticated SMTP without
+         exposing BCC addresses or logging credentials.
+
+6. RecipientLists / parse_recipients
+   File: src/ai_qa_agent/notifications/recipients.py
+   Role: Validates and separates To/CC/BCC recipients and builds the SMTP
+         envelope recipient list.
+
+Existing classes affected:
+Settings and EmailConfig in config.py now load config/notifications.yaml,
+support CC/BCC, subject templates, send conditions, and attachment settings;
+SMTP credentials remain environment-only. WorkflowDependencies and
+build_nodes in orchestrator/nodes.py use ReportService for HTML, JSON, and
+JUnit generation and send at most one configured email per workflow run.
+QAAgentState stores generated artifact paths. ExecutionService and its UI/API
+engines remain deterministic and do not own report or SMTP implementation.
+
+
+PHASE 7 - DASHBOARD, API, AND CI/CD
+Status: IMPLEMENTED
+----------------------------------
+
+API and project configuration:
+
+1. ProjectRegistry / ProjectRegistryError
+   File: src/ai_qa_agent/api/project_registry.py
+   Role: Validates the YAML project/environment allowlist, loads the selected
+         configuration, and exposes only non-secret settings.
+
+2. ProjectDefinition / RegistryDocument
+   File: src/ai_qa_agent/api/project_registry.py
+   Role: Validate the project registry structure and environment mappings.
+
+3. RunManager / RunRecord
+   File: src/ai_qa_agent/api/run_manager.py
+   Role: Queues test execution, tracks lifecycle and summaries, persists safe
+         run metadata, and retrieves sanitized results and reports.
+
+4. RunNotFoundError / RunNotReadyError
+   File: src/ai_qa_agent/api/run_manager.py
+   Role: Represent unavailable executions and reports requested before
+         completion.
+
+5. API request/response models
+   File: src/ai_qa_agent/api/models.py
+   Classes: ApiModel, TestCaseInput, StartRunRequest, StartRunResponse,
+            RunStatusResponse, RunResultsResponse, ReportLocationResponse,
+            ProjectSummary, ProjectConfigResponse, HealthResponse.
+   Role: Validate bounded incoming requests and shape public API responses.
+
+6. FastAPI application
+   File: src/ai_qa_agent/api/routes.py
+   Function: create_app
+   Role: Creates app state, applies request size and bearer-key checks, and
+         closes the run manager through FastAPI lifespan handling.
+
+7. Route and dependency functions
+   Files: src/ai_qa_agent/api/config_routes.py,
+          src/ai_qa_agent/api/run_routes.py,
+          src/ai_qa_agent/api/dependencies.py
+   Role: Provide health, project/config, run lifecycle, result, and report
+         download endpoints. Functions use the injected registry/manager.
+
+8. API entry point
+   File: src/ai_qa_agent/api/main.py
+   Function: main
+   Role: Loads local environment settings and starts Uvicorn, requiring an API
+         key when binding beyond loopback.
+
+Dashboard:
+
+9. DashboardApiClient / DashboardApiError
+   File: dashboard/api_client.py
+   Role: Calls the authenticated API and validates the configured API URL.
+
+10. Dashboard UI
+    File: dashboard/app.py
+    Functions: main, _project_label, _parse_request, _extension.
+    Role: Displays projects/environments, run history/status/results/failures,
+          submits test requests, and downloads reports.
+
+CI/CD:
+
+11. Jenkins trigger helper
+    File: scripts/jenkins_trigger.py
+    Functions: main, _validate_api_url, _load_test_request, _request.
+    Role: Submits a run, polls status, downloads HTML/JSON/JUnit, and returns a
+          non-zero result when tests fail.
+
+12. Jenkins pipeline
+    File: Jenkinsfile
+    Role: Supplies project/environment/request parameters, injects the API key
+          from a Jenkins Secret Text credential, publishes JUnit, and archives
+          report artifacts.
+
+Existing classes reused:
+Settings, ExecutionService, TestCase, ReportService, and Phase 6 report
+generators. API execution calls the existing deterministic execution service;
+it does not duplicate browser or API engine behavior. Remote access requires a
+configured bearer key, arbitrary submitted URLs are not accepted, and API
+results are served from sanitized report data.
+
+
+PHASE 8 - ENTERPRISE SCALABILITY
+Status: PLANNED - NOT IMPLEMENTED
+----------------------------------
+
+Proposed new classes/interfaces:
+
+1. RunRepository (interface)
+   Role: Abstracts persistent execution-history storage.
+
+2. PostgresRunRepository
+   Role: Implements persistent run storage.
+
+3. JobQueue / ExecutionWorker
+   Role: Dispatches and executes queued work across workers.
+
+4. BrowserGridManager
+   Role: Connects to distributed or cloud browser capacity.
+
+5. ProjectContext / TenantContext
+   Role: Enforces project/team isolation.
+
+6. MetricsCollector / AuditLogService
+   Role: Records operational metrics and auditable actions.
+
+Existing classes likely adapted behind interfaces:
+ExecutionService, TestResult, Settings, ExecutionHistoryService, and any
+Phase 7 project/run services. Prefer repository and worker interfaces before
+introducing multiple backends or distributed execution.
+
+
+SUMMARY - IMPLEMENTED CLASS INVENTORY
+-------------------------------------
+
+Phase 1:
+ConfigurationError, EmailConfig, Settings, JsonFormatter.
+
+Phase 2:
+BaseEngine, TestExecutionError, TestCase, TestRequestError, TestResult,
+ExecutionService, BrowserManager, ActionExecutor, LocatorManager,
+AssertionEngine, PlaywrightExecutor, ApiClient, ApiExecutor.
+
+Phase 4:
+QAAgentState, WorkflowCheckpointStore, QAWorkflow, WorkflowDependencies.
+Workflow node and route callables are functions rather than classes.
+
+Phase 5:
+FailureAnalysisAgent, FailureCategory, RecoveryAgent, RecoveryAgentError,
+LocatorAnalyzer, LocatorCandidate, LocatorRecovery, RecoveryOutcome,
+HealingHistory. `locator_confidence` is a function.
+
+Test-only:
+FixtureHandler.
+
+Phase 6:
+ReportService, HtmlReportGenerator, JsonReportGenerator,
+JUnitReportGenerator, EmailSender, RecipientLists.
+
+Phase 7:
+ProjectRegistry, ProjectDefinition, RegistryDocument, ProjectRegistryError,
+RunManager, RunRecord, RunNotFoundError, RunNotReadyError, ApiModel,
+TestCaseInput, StartRunRequest, StartRunResponse, RunStatusResponse,
+RunResultsResponse, ReportLocationResponse, ProjectSummary,
+ProjectConfigResponse, HealthResponse, DashboardApiClient, DashboardApiError.
+API routes, app startup, dashboard rendering, and Jenkins triggering are
+functions or pipeline steps rather than additional classes.
+
+Phase 8:
+No production classes implemented yet. Future names above are planning
+suggestions derived from the roadmap and should be confirmed against that
+phase's detailed implementation requirements before coding.

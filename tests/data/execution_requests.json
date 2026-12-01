@@ -1,0 +1,157 @@
+{
+  "tests": [
+    {
+      "name": "UI home page loads",
+      "test_type": "ui",
+      "steps": [
+        { "action": "navigate", "url": "/" }
+      ],
+      "expected_results": [
+        { "type": "title", "value": "QA Demo" },
+        { "type": "text", "locator": "#page-title", "value": "Welcome to QA Demo" }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "UI login greeting",
+      "test_type": "ui",
+      "steps": [
+        { "action": "navigate", "url": "/" },
+        { "action": "fill", "locator": "#username", "value": "${username}" },
+        { "action": "fill", "locator": "#password", "value": "${password}" },
+        { "action": "click", "locator": "#login" },
+        { "action": "wait", "locator": "#welcome", "state": "visible" }
+      ],
+      "expected_results": [
+        { "type": "text", "locator": "#welcome", "value": "Welcome, ${username}" }
+      ],
+      "test_data": {
+        "username": "Ada",
+        "password": "${env:DEMO_UI_PASSWORD}"
+      }
+    },
+    {
+      "name": "UI preferences controls",
+      "test_type": "ui",
+      "steps": [
+        { "action": "navigate", "url": "/" },
+        { "action": "check_checkbox", "locator": "#terms" },
+        { "action": "check_radio", "locator": "#standard" },
+        { "action": "select", "locator": "#plan", "value": "premium" }
+      ],
+      "expected_results": [
+        { "type": "checked", "locator": "#terms" },
+        { "type": "checked", "locator": "#standard" },
+        { "type": "enabled", "locator": "#plan" }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API health response",
+      "test_type": "api",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "headers": { "X-Test-Client": "phase-2" }
+        }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 200 },
+        { "type": "json", "path": "status", "value": "ok" }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API echo JSON request",
+      "test_type": "api",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/echo",
+          "headers": { "X-Request-Id": "${request_id}" },
+          "json": { "message": "${message}" }
+        }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 201 },
+        { "type": "json", "path": "message", "value": "hello" }
+      ],
+      "test_data": {
+        "request_id": "sample-request",
+        "message": "hello"
+      }
+    },
+    {
+      "name": "API bearer authentication",
+      "test_type": "api",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/secure",
+          "auth": { "type": "bearer", "token": "${env:TEST_API_TOKEN}" }
+        }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 200 },
+        { "type": "json", "path": "authenticated", "value": true }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API basic authentication",
+      "test_type": "api",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/basic",
+          "auth": {
+            "type": "basic",
+            "username": "${env:TEST_BASIC_USERNAME}",
+            "password": "${env:TEST_BASIC_PASSWORD}"
+          }
+        }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 200 },
+        { "type": "json", "path": "authenticated", "value": true }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API PUT request",
+      "test_type": "api",
+      "steps": [
+        { "method": "PUT", "path": "/api/resource/1", "json": { "name": "updated" } }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 200 },
+        { "type": "json", "path": "name", "value": "updated" }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API PATCH request",
+      "test_type": "api",
+      "steps": [
+        { "method": "PATCH", "path": "/api/resource/1", "json": { "active": true } }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 200 },
+        { "type": "json", "path": "active", "value": true }
+      ],
+      "test_data": {}
+    },
+    {
+      "name": "API DELETE request",
+      "test_type": "api",
+      "steps": [
+        { "method": "DELETE", "path": "/api/resource/1" }
+      ],
+      "expected_results": [
+        { "type": "status_code", "value": 204 }
+      ],
+      "test_data": {}
+    }
+  ]
+}

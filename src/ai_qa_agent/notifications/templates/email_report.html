@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Execution report</title>
+  </head>
+  <body>
+    <h1>{{ report.project }} - execution report</h1>
+    <p>
+      Environment: {{ report.environment }}<br>
+      Execution ID: {{ report.execution_id }}<br>
+      Status: {{ report.status }}
+    </p>
+    <ul>
+      <li>Total: {{ report.summary.total }}</li>
+      <li>Passed: {{ report.summary.passed }}</li>
+      <li>Failed: {{ report.summary.failed }}</li>
+      <li>Skipped: {{ report.summary.skipped }}</li>
+      <li>Flaky: {{ report.summary.flaky }}</li>
+      <li>Healed: {{ report.summary.healed }}</li>
+    </ul>
+    <p><a href="{{ report_link }}">Open the execution report</a></p>
+  </body>
+</html>

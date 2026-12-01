@@ -1,0 +1,20 @@
+email:
+  enabled: false
+  recipients: []
+  cc: []
+  bcc: []
+  sender: ""
+  subject_template: "{project} - {status} ({execution_id})"
+  send_conditions:
+    - after_every_execution
+  smtp:
+    host: ""
+    port: 587
+    use_tls: true
+  attachments:
+    html: true
+    json: true
+    junit: true
+    logs: false
+    screenshots: false
+    max_file_size_mb: 10

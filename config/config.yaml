@@ -1,0 +1,29 @@
+application:
+  name: AI QA Agent
+  environment: local
+  base_url: ""
+
+browser:
+  type: chromium
+  headless: true
+
+execution:
+  timeout_seconds: 30
+  retry_count: 1
+
+llm:
+  provider: ""
+  model: ""
+  endpoint: ""
+  timeout_seconds: 120
+
+test_generation:
+  require_approval: true
+
+self_healing:
+  enabled: false
+  max_attempts: 1
+  confidence_threshold: 0.85
+
+reports:
+  directory: reports

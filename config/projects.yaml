@@ -1,0 +1,5 @@
+projects:
+  ai-qa-agent:
+    name: AI QA Agent
+    environments:
+      local: config.yaml
